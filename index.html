@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merry Christmas · christmas-tree-v17.6</title>
+<meta name="description" content="A small, warm Christmas tree built with SVG, CSS and a little canvas snow.">
+<style>
+  :root{
+    --gold:#ffd77a;
+    --deep:#050a18;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #16305c 0%, #0a1730 38%, #050b18 68%, #02040a 100%);
+    color:#eaf3ff;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- 夜空氛围 ---------- */
+  .aurora{
+    position:fixed; inset:-20% -10% auto -10%; height:70vh;
+    background:
+      radial-gradient(45% 60% at 22% 18%, rgba(64,196,255,.16), transparent 70%),
+      radial-gradient(40% 55% at 78% 12%, rgba(168,120,255,.14), transparent 72%),
+      radial-gradient(60% 70% at 50% 0%, rgba(255,190,110,.10), transparent 70%);
+    filter:blur(6px);
+    pointer-events:none;
+    animation:auroraDrift 22s ease-in-out infinite alternate;
+  }
+  @keyframes auroraDrift{
+    from{transform:translate3d(-2%,0,0) scale(1)}
+    to{transform:translate3d(2%,1.5%,0) scale(1.06)}
+  }
+  .stars{
+    position:fixed; inset:0; pointer-events:none; opacity:.75;
+    background-image:
+      radial-gradient(1.4px 1.4px at 12% 18%, #dff1ff 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 28% 9%,  #cfe8ff 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 46% 22%, #ffffff 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 63% 7%,  #dbeaff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 78% 16%, #ffffff 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 88% 26%, #cfe8ff 50%, transparent 51%),
+      radial-gradient(1.3px 1.3px at 7%  36%, #ffffff 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 36% 33%, #d8ecff 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 71% 30%, #ffffff 50%, transparent 51%),
+      radial-gradient(1.2px 1.2px at 94% 42%, #d8ecff 50%, transparent 51%);
+    animation:starBreath 6s ease-in-out infinite;
+  }
+  @keyframes starBreath{0%,100%{opacity:.55}50%{opacity:.9}}
+
+  /* ---------- 场景 ---------- */
+  .scene{
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #tree{
+    height:min(94vh, 860px);
+    width:auto; max-width:100%;
+    overflow:visible;
+    filter:drop-shadow(0 30px 60px rgba(0,0,0,.55));
+  }
+
+  #snow{position:fixed; inset:0; pointer-events:none; z-index:3}
+  .hint{
+    position:fixed; left:50%; bottom:14px; transform:translateX(-50%);
+    font-size:12px; letter-spacing:.16em; color:rgba(200,222,255,.45);
+    pointer-events:none; z-index:4; white-space:nowrap;
+    animation:hintFade 6s ease-in-out infinite;
+  }
+  @keyframes hintFade{0%,100%{opacity:.35}50%{opacity:.8}}
+
+  /* ---------- 灯与装饰 ---------- */
+  #ornaments circle,
+  #lights circle{
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:twinkle 3.4s ease-in-out infinite;
+  }
+  #lights circle{animation-duration:2.6s}
+  @keyframes twinkle{
+    0%,100%{opacity:.42; transform:scale(.88)}
+    50%    {opacity:1;    transform:scale(1.16)}
+  }
+  .starCore{transform-box:fill-box; transform-origin:center; animation:starPulse 4.2s ease-in-out infinite}
+  @keyframes starPulse{
+    0%,100%{transform:scale(1);   filter:drop-shadow(0 0 10px rgba(255,214,120,.55))}
+    50%    {transform:scale(1.06);filter:drop-shadow(0 0 26px rgba(255,214,120,.9))}
+  }
+  .halo{animation:haloBreath 5s ease-in-out infinite}
+  @keyframes haloBreath{0%,100%{opacity:.30}50%{opacity:.55}}
+
+  .greeting{
+    font-family:Georgia,"Times New Roman",serif;
+    animation:greetUp 1.8s cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes greetUp{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:translateY(0)}}
+
+  @media (prefers-reduced-motion: reduce){
+    .aurora,.stars,.starCore,.halo,.hint{animation:none}
+    #ornaments circle,#lights circle{animation:none; opacity:.9}
+  }
+</style>
+</head>
+<body>
+  <div class="aurora"></div>
+  <div class="stars"></div>
+
+  <div class="scene">
+    <svg id="tree" viewBox="0 0 600 780" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一棵亮着灯的圣诞树">
+      <defs>
+        <linearGradient id="leafA" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0"   stop-color="#45dfa3"/>
+          <stop offset=".45" stop-color="#20a173"/>
+          <stop offset="1"   stop-color="#0a3a2a"/>
+        </linearGradient>
+        <linearGradient id="leafB" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0"   stop-color="#3ccd97"/>
+          <stop offset=".5"  stop-color="#1a9068"/>
+          <stop offset="1"   stop-color="#08302a"/>
+        </linearGradient>
+        <linearGradient id="leafC" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0"   stop-color="#33bd8a"/>
+          <stop offset=".55" stop-color="#157e5c"/>
+          <stop offset="1"   stop-color="#062a24"/>
+        </linearGradient>
+        <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0"   stop-color="#3d2114"/>
+          <stop offset=".5"  stop-color="#6b3d24"/>
+          <stop offset="1"   stop-color="#2c160e"/>
+        </linearGradient>
+        <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0"   stop-color="#eaf7ff"/>
+          <stop offset=".55" stop-color="#c3dcf2"/>
+          <stop offset="1"   stop-color="#7f9dbb"/>
+        </linearGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0"   stop-color="#fff6d0"/>
+          <stop offset=".45" stop-color="#ffd166"/>
+          <stop offset="1"   stop-color="#e8a12c"/>
+        </linearGradient>
+        <linearGradient id="goldText" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0"   stop-color="#fff8dd"/>
+          <stop offset=".55" stop-color="#ffd97a"/>
+          <stop offset="1"   stop-color="#f0ad3c"/>
+        </linearGradient>
+
+        <radialGradient id="haloGrad">
+          <stop offset="0"   stop-color="#ffe6a3" stop-opacity=".85"/>
+          <stop offset=".45" stop-color="#ffcb5c" stop-opacity=".28"/>
+          <stop offset="1"   stop-color="#ffb648" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="snowGlow">
+          <stop offset="0" stop-color="#bfe0ff" stop-opacity=".35"/>
+          <stop offset="1" stop-color="#bfe0ff" stop-opacity="0"/>
+        </radialGradient>
+
+        <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="4" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="textGlow" x="-40%" y="-140%" width="180%" height="380%">
+          <feGaussianBlur stdDeviation="7" result="b"/>
+          <feColorMatrix in="b" type="matrix" values="0 0 0 0 1  0 0 0 0 .78  0 0 0 0 .35  0 0 0 .9 0" result="c"/>
+          <feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- 地面光晕 -->
+      <ellipse cx="300" cy="600" rx="260" ry="86" fill="url(#snowGlow)"/>
+
+      <!-- 树影 -->
+      <ellipse cx="300" cy="606" rx="196" ry="26" fill="#03121a" opacity=".55"/>
+
+      <!-- 树干 -->
+      <path d="M286 560 h28 v44 q0 10 -14 10 q-14 0 -14 -10 z" fill="url(#trunk)"/>
+
+      <!-- 树冠：由下往上叠 -->
+      <g id="foliage">
+        <path d="M300 318 L502 586 Q300 622 98 586 Z" fill="url(#leafC)"
+              stroke="rgba(150,255,215,.18)" stroke-width="2"/>
+        <path d="M300 208 L452 438 Q300 470 148 438 Z" fill="url(#leafB)"
+              stroke="rgba(150,255,215,.16)" stroke-width="2"/>
+        <path d="M300 112 L404 298 Q300 326 196 298 Z" fill="url(#leafA)"
+              stroke="rgba(160,255,220,.2)"  stroke-width="2"/>
+      </g>
+
+      <!-- 雪枝 -->
+      <g opacity=".75" fill="#f2fbff">
+        <path d="M300 112 L352 210 Q300 226 248 210 Z" opacity=".18"/>
+        <path d="M300 208 L372 318 Q300 332 228 318 Z" opacity=".14"/>
+        <path d="M300 318 L392 440 Q300 456 208 440 Z" opacity=".10"/>
+      </g>
+
+      <!-- 灯串（螺旋） -->
+      <g id="lights" filter="url(#softGlow)"></g>
+
+      <!-- 挂饰 -->
+      <g id="ornaments"></g>
+
+      <!-- 星星 -->
+      <g class="halo">
+        <circle cx="300" cy="86" r="96" fill="url(#haloGrad)"/>
+      </g>
+      <g class="starCore" filter="url(#softGlow)">
+        <path d="M300 26 L318 74 L370 78 L330 111 L343 162 L300 133 L257 162 L270 111 L230 78 L282 74 Z"
+              fill="url(#gold)" stroke="rgba(255,246,214,.55)" stroke-width="1.4"/>
+      </g>
+
+      <!-- 雪地 -->
+      <path d="M20 606 Q300 566 580 606 Q580 700 570 780 L30 780 Q20 700 20 606 Z"
+            fill="url(#snowGrad)" opacity=".92"/>
+      <path d="M20 606 Q300 566 580 606" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>
+
+      <!-- 文案 -->
+      <text class="greeting" x="300" y="700" text-anchor="middle"
+            font-family="Georgia,'Times New Roman',serif" font-size="56" letter-spacing="2"
+            fill="url(#goldText)" filter="url(#textGlow)">Merry Christmas</text>
+      <text class="greeting" x="300" y="742" text-anchor="middle"
+            font-family="Georgia,'Times New Roman',serif" font-size="16" letter-spacing="7"
+            fill="#9fc0e4" opacity=".9" style="animation-delay:.35s">2 0 2 6</text>
+    </svg>
+  </div>
+
+  <canvas id="snow"></canvas>
+  <div class="hint">点击画面 · 撒一把星光</div>
+
+<script>
+(function(){
+  "use strict";
+  var svgNS = "http://www.w3.org/2000/svg";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var rand = function(a,b){ return a + Math.random()*(b-a); };
+
+  /* ================= 挂饰 ================= */
+  var palette = [
+    {c:"#ff5d5d", g:"#ff9a9a"},
+    {c:"#ffd25e", g:"#fff0b8"},
+    {c:"#7ad1ff", g:"#c9ecff"},
+    {c:"#f7f2ff", g:"#ffffff"},
+    {c:"#b48bff", g:"#e0d2ff"},
+    {c:"#6bf0b5", g:"#c9ffe6"}
+  ];
+  var tiers = [
+    {yTop:132, yBot:286, half:96,  n:9},
+    {yTop:226, yBot:424, half:142, n:13},
+    {yTop:336, yBot:566, half:190, n:17}
+  ];
+  var ornaments = document.getElementById("ornaments");
+
+  tiers.forEach(function(t){
+    for(var i=0;i<t.n;i++){
+      var k = Math.pow(Math.random(), .75) * 0.92 + 0.06;   // 越靠下越多
+      var y = t.yTop + k*(t.yBot - t.yTop);
+      var half = t.half * k * 0.86;
+      var x = 300 + rand(-1,1) * half;
+      var r = rand(4.6, 8.4);
+      var p = palette[Math.floor(Math.random()*palette.length)];
+
+      var outer = document.createElementNS(svgNS, "circle");
+      outer.setAttribute("cx", x.toFixed(1));
+      outer.setAttribute("cy", y.toFixed(1));
+      outer.setAttribute("r", r.toFixed(1));
+      outer.setAttribute("fill", p.c);
+      outer.setAttribute("style",
+        "animation-delay:" + (-rand(0,3.4)).toFixed(2) + "s;" +
+        "filter:drop-shadow(0 0 " + (r*1.5).toFixed(1) + "px " + p.c + ")");
+      ornaments.appendChild(outer);
+
+      var dot = document.createElementNS(svgNS, "circle");
+      dot.setAttribute("cx", (x - r*0.28).toFixed(1));
+      dot.setAttribute("cy", (y - r*0.32).toFixed(1));
+      dot.setAttribute("r", (r*0.34).toFixed(1));
+      dot.setAttribute("fill", p.g);
+      dot.setAttribute("opacity", ".85");
+      dot.setAttribute("style", "animation-delay:" + (-rand(0,3.4)).toFixed(2) + "s");
+      ornaments.appendChild(dot);
+    }
+  });
+
+  /* ================= 螺旋灯串 ================= */
+  var lights = document.getElementById("lights");
+  var lightColors = ["#ffe7a8", "#ffcf5e", "#ff8f6b", "#8be9ff"];
+  var N = 132, y0 = 148, y1 = 566, turns = 4.6;
+
+  for(var i=0;i<N;i++){
+    var t = i/(N-1);
+    var y = y0 + (y1-y0)*t;
+    var rad = Math.pow(t, .92) * 196;
+    var th = t * Math.PI * 2 * turns;
+    var z = Math.cos(th);              // 1 靠前，-1 靠后
+    var x = 300 + rad * Math.sin(th);
+
+    var front = (z + 1) / 2;           // 0..1
+    var size = 1.9 + front * 3.4;
+
+    var c = lightColors[i % lightColors.length];
+
+    // 灯后侧：压在树冠上，透明些
+    var dot = document.createElementNS(svgNS, "circle");
+    dot.setAttribute("cx", x.toFixed(1));
+    dot.setAttribute("cy", y.toFixed(1));
+    dot.setAttribute("r", size.toFixed(2));
+    dot.setAttribute("fill", c);
+    dot.setAttribute("opacity", (0.28 + front*0.72).toFixed(2));
+    dot.setAttribute("style", "animation-delay:" + (-(i*0.21)).toFixed(2) + "s");
+    lights.appendChild(dot);
+
+    // 前侧灯加一圈光
+    if(front > 0.45){
+      var h = document.createElementNS(svgNS, "circle");
+      h.setAttribute("cx", x.toFixed(1));
+      h.setAttribute("cy", y.toFixed(1));
+      h.setAttribute("r", (size*2.6).toFixed(2));
+      h.setAttribute("fill", c);
+      h.setAttribute("opacity", (0.16*front).toFixed(2));
+      lights.insertBefore(h, lights.firstChild);
+    }
+  }
+
+  /* ================= 雪 ================= */
+  var canvas = document.getElementById("snow");
+  var ctx = canvas.getContext("2d");
+  var W=0, H=0, DPR=1, flakes=[], sparks=[];
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width  = Math.floor(W*DPR);
+    canvas.height = Math.floor(H*DPR);
+    canvas.style.width = W+"px";
+    canvas.style.height = H+"px";
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    buildFlakes();
+  }
+
+  function buildFlakes(){
+    var count = Math.min(240, Math.max(70, Math.round(W*H/11000)));
+    flakes = [];
+    for(var i=0;i<count;i++){
+      flakes.push({
+        x: Math.random()*W,
+        y: Math.random()*H,
+        r: rand(0.7, 2.9),
+        vy: rand(14, 46),       // px/s
+        drift: rand(6, 22),
+        phase: Math.random()*Math.PI*2,
+        speed: rand(0.35, 1.1),
+        a: rand(0.28, 0.9)
+      });
+    }
+  }
+
+  function spawnSparks(x, y){
+    var n = 18;
+    for(var i=0;i<n;i++){
+      var ang = Math.random()*Math.PI*2;
+      var sp  = rand(40, 190);
+      sparks.push({
+        x:x, y:y,
+        vx: Math.cos(ang)*sp,
+        vy: Math.sin(ang)*sp - rand(20,90),
+        life: rand(0.6, 1.3),
+        age: 0,
+        r: rand(1.2, 3.2),
+        hue: Math.random() < .55 ? 48 : (Math.random()<.5 ? 195 : 8)
+      });
+    }
+    if(sparks.length > 420) sparks.splice(0, sparks.length-420);
+  }
+
+  var last = performance.now(), time = 0;
+
+  function frame(now){
+    var dt = Math.min((now - last)/1000, 0.05);
+    last = now; time += dt;
+
+    ctx.clearRect(0,0,W,H);
+    var wind = Math.sin(time*0.42)*0.9;
+
+    ctx.lineCap = "round";
+    for(var i=0;i<flakes.length;i++){
+      var f = flakes[i];
+      f.phase += f.speed*dt;
+      f.y += f.vy*dt;
+      f.x += (f.drift*0.35*wind + Math.sin(f.phase)*f.drift*0.25)*dt*3.2;
+
+      if(f.y - f.r > H){ f.y = -8; f.x = Math.random()*W; }
+      if(f.x < -10) f.x = W+8;
+      if(f.x > W+10) f.x = -8;
+
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(255,255,255," + f.a + ")";
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI*2);
+      ctx.fill();
+
+      if(f.r > 2.2 && !reduce){
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(200,232,255,.10)";
+        ctx.arc(f.x, f.y, f.r*2.6, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    for(var j=sparks.length-1;j>=0;j--){
+      var s = sparks[j];
+      s.age += dt;
+      if(s.age >= s.life){ sparks.splice(j,1); continue; }
+      s.vy += 120*dt;
+      s.vx *= 0.985;
+      s.x += s.vx*dt;
+      s.y += s.vy*dt;
+
+      var lifeRatio = 1 - s.age/s.life;
+      var rad = s.r * (0.5 + lifeRatio);
+      var grd = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, rad*4.5);
+      grd.addColorStop(0, "hsla(" + s.hue + ",100%,82%," + (0.95*lifeRatio) + ")");
+      grd.addColorStop(1, "hsla(" + s.hue + ",100%,70%,0)");
+      ctx.beginPath();
+      ctx.fillStyle = grd;
+      ctx.arc(s.x, s.y, rad*4.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener("resize", resize, {passive:true});
+  window.addEventListener("pointerdown", function(e){ spawnSparks(e.clientX, e.clientY); }, {passive:true});
+
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
